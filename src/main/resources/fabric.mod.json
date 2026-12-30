@@ -1,0 +1,22 @@
+{
+  "schemaVersion": 1,
+  "id": "hardwarestudio",
+  "version": "${version}",
+  "name": "Hardware Craft",
+  "description": "Arduino CLI frontend inside Minecraft",
+  "authors": ["@Xotaym"],
+  "contact": {
+    "homepage": "https://t.me/argospeaker"
+  },
+  "icon": "assets/hardwarestudio/icon.png",
+  "environment": "client",
+  "entrypoints": {
+    "client": ["com.hardwarestudio.HardwareStudioClient"]
+  },
+  "depends": {
+    "fabricloader": ">=0.16.0",
+    "minecraft": "${minecraftVersion}",
+    "java": ">=${javaRelease}",
+    "fabric-api": "*"
+  }
+}

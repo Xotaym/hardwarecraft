@@ -1,0 +1,79 @@
+plugins {
+    id 'fabric-loom' version "${loom_version}"
+}
+
+version = project.mod_version
+group = 'com.hardwarestudio'
+
+def minecraftVersion = providers.gradleProperty('minecraft_version').get()
+def fabricVersions = [
+        '1.20.1': '0.92.13+1.20.1',
+        '1.20.4': '0.97.3+1.20.4',
+        '1.20.5': '0.97.8+1.20.5',
+        '1.20.6': '0.100.8+1.20.6',
+        '1.21'  : '0.102.0+1.21',
+        '1.21.1': '0.116.1+1.21.1',
+        '1.21.2': '0.106.1+1.21.2',
+        '1.21.3': '0.114.1+1.21.3',
+        '1.21.4': '0.119.4+1.21.4',
+        '1.21.5': '0.128.2+1.21.5'
+]
+def fabricVersion = fabricVersions[minecraftVersion]
+if (fabricVersion == null) {
+    throw new GradleException("Unknown Minecraft target ${minecraftVersion}. Available: ${fabricVersions.keySet().join(', ')}")
+}
+def javaRelease = minecraftVersion in ['1.20.1', '1.20.4'] ? 17 : 21
+def screenSources = minecraftVersion == '1.20.1' ? 'src-1.20.1/main/java' : 'src/main/modern/java'
+def renderSources = minecraftVersion in ['1.21.2', '1.21.3', '1.21.4', '1.21.5'] ? 'src/main/direct/java' : 'src/main/batched/java'
+
+layout.buildDirectory.set(layout.projectDirectory.dir("build/${minecraftVersion}"))
+sourceSets.main.java.srcDir(screenSources)
+sourceSets.main.java.srcDir(renderSources)
+
+base {
+    archivesName = 'hardwareStudio'
+}
+
+configurations {
+    bundledSerial
+    implementation.extendsFrom(bundledSerial)
+}
+
+dependencies {
+    minecraft "com.mojang:minecraft:${minecraftVersion}"
+    mappings loom.officialMojangMappings()
+    modImplementation "net.fabricmc:fabric-loader:${loader_version}"
+    modImplementation "net.fabricmc.fabric-api:fabric-api:${fabricVersion}"
+    bundledSerial "com.fazecast:jSerialComm:${jserialcomm_version}"
+    implementation "org.yaml:snakeyaml:${snakeyaml_version}"
+    include "org.yaml:snakeyaml:${snakeyaml_version}"
+}
+
+tasks.named('jar', Jar) {
+    from({ configurations.bundledSerial.collect { zipTree(it) } }) {
+        exclude 'META-INF/MANIFEST.MF', 'META-INF/versions/**/module-info.class'
+    }
+}
+
+processResources {
+    def metadata = [version: project.version, minecraftVersion: minecraftVersion, javaRelease: javaRelease]
+    inputs.properties metadata
+    filesMatching('fabric.mod.json') {
+        expand metadata
+    }
+}
+
+tasks.named('remapJar') {
+    archiveFileName.set("hardwareStudio-${project.version}-${minecraftVersion}.jar")
+    destinationDirectory.set(layout.projectDirectory.dir('releases'))
+}
+
+tasks.withType(JavaCompile).configureEach {
+    options.release = javaRelease
+    options.encoding = 'UTF-8'
+}
+
+java {
+    sourceCompatibility = JavaVersion.toVersion(javaRelease)
+    targetCompatibility = JavaVersion.toVersion(javaRelease)
+}
